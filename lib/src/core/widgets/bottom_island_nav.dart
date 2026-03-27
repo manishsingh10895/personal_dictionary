@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 enum AppNavDestination {
   home('Home', Icons.home_rounded),
   allWords('Words', Icons.menu_book_rounded),
-  study('Study', Icons.style_rounded);
+  study('Study', Icons.style_rounded),
+  settings('Sync', Icons.settings_suggest_rounded);
 
   const AppNavDestination(this.label, this.icon);
 
@@ -104,11 +105,13 @@ class BottomIslandNav extends StatelessWidget {
   }
 
   Alignment _alignmentForIndex(int index) {
-    return switch (index) {
-      0 => Alignment.centerLeft,
-      1 => Alignment.center,
-      _ => Alignment.centerRight,
-    };
+    final itemCount = AppNavDestination.values.length;
+    if (itemCount <= 1) {
+      return Alignment.center;
+    }
+
+    final x = -1 + ((2 * index) / (itemCount - 1));
+    return Alignment(x, 0);
   }
 }
 

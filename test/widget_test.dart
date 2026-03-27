@@ -24,6 +24,7 @@ void main() {
     final now = DateTime(2026, 3, 26);
     return DictionaryEntry(
       id: id,
+      entryUuid: 'entry-$id',
       word: word,
       normalizedWord: word.toLowerCase(),
       isFavorite: false,
@@ -34,6 +35,8 @@ void main() {
       rawPayload: '{}',
       createdAt: now,
       updatedAt: now,
+      deletedAt: null,
+      syncedAt: null,
     );
   }
 
@@ -291,6 +294,7 @@ void main() {
     repository.seededEntries = [
       DictionaryEntry(
         id: 10,
+        entryUuid: 'entry-10',
         word: 'beta',
         normalizedWord: 'beta',
         isFavorite: true,
@@ -301,9 +305,12 @@ void main() {
         rawPayload: '{}',
         createdAt: DateTime(2026, 3, 20),
         updatedAt: DateTime(2026, 3, 20),
+        deletedAt: null,
+        syncedAt: null,
       ),
       DictionaryEntry(
         id: 11,
+        entryUuid: 'entry-11',
         word: 'alpha',
         normalizedWord: 'alpha',
         isFavorite: false,
@@ -314,6 +321,8 @@ void main() {
         rawPayload: '{}',
         createdAt: DateTime(2026, 3, 10),
         updatedAt: DateTime(2026, 3, 10),
+        deletedAt: null,
+        syncedAt: null,
       ),
     ];
 

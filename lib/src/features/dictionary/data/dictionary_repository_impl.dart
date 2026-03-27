@@ -6,6 +6,7 @@ import 'dictionary_api_client.dart';
 import 'dictionary_local_data_source.dart';
 import 'dictionary_lookup_exception.dart';
 import 'dictionary_lookup_payload.dart';
+import 'package:uuid/uuid.dart';
 
 class DictionaryRepositoryImpl implements DictionaryRepository {
   DictionaryRepositoryImpl({
@@ -16,6 +17,7 @@ class DictionaryRepositoryImpl implements DictionaryRepository {
 
   final DictionaryApiClient _apiClient;
   final DictionaryLocalDataSource _localDataSource;
+  final Uuid _uuid = const Uuid();
 
   @override
   Future<List<DictionaryEntry>> listEntries() {
@@ -84,6 +86,7 @@ class DictionaryRepositoryImpl implements DictionaryRepository {
     if (existingEntry == null) {
       return DictionaryEntry(
         id: null,
+        entryUuid: _uuid.v4(),
         word: displayWord,
         normalizedWord: normalizedWord,
         isFavorite: false,
@@ -92,8 +95,10 @@ class DictionaryRepositoryImpl implements DictionaryRepository {
         phonetic: payload.phonetic,
         source: payload.source,
         rawPayload: payload.rawPayload,
-        createdAt: now,
-        updatedAt: now,
+        createdAt: now.toUtc(),
+        updatedAt: now.toUtc(),
+        deletedAt: null,
+        syncedAt: null,
       );
     }
 
@@ -104,7 +109,9 @@ class DictionaryRepositoryImpl implements DictionaryRepository {
       phonetic: payload.phonetic,
       source: payload.source,
       rawPayload: payload.rawPayload,
-      updatedAt: now,
+      updatedAt: now.toUtc(),
+      clearDeletedAt: true,
+      clearSyncedAt: true,
     );
   }
 }

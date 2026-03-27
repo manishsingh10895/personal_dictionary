@@ -11,6 +11,8 @@ import '../features/dictionary/presentation/screens/all_words_screen.dart';
 import '../features/dictionary/presentation/screens/dictionary_detail_screen.dart';
 import '../features/dictionary/presentation/screens/dictionary_home_screen.dart';
 import '../features/dictionary/presentation/screens/study_mode_screen.dart';
+import '../features/sync/presentation/controllers/sync_settings_controller.dart';
+import '../features/sync/presentation/screens/settings_screen.dart';
 import '../platform/process_text_service.dart';
 import '../platform/url_opener.dart';
 
@@ -19,11 +21,13 @@ class AdictyApp extends StatefulWidget {
     super.key,
     required this.processTextService,
     required this.repository,
+    required this.syncSettingsController,
     required this.urlOpener,
   });
 
   final ProcessTextService processTextService;
   final DictionaryRepository repository;
+  final SyncSettingsController syncSettingsController;
   final UrlOpener urlOpener;
 
   @override
@@ -165,6 +169,27 @@ class _AdictyAppState extends State<AdictyApp> {
             bottomInset: _navClearance,
           ),
         );
+      case AppNavDestination.settings:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Widget _buildRootScreen() {
+    switch (_currentDestination) {
+      case AppNavDestination.settings:
+        return KeyedSubtree(
+          key: const ValueKey('screen-settings'),
+          child: SettingsScreen(
+            controller: widget.syncSettingsController,
+            onDictionaryChanged: _controller.loadEntries,
+            showBackButton: false,
+            bottomInset: _navClearance,
+          ),
+        );
+      case AppNavDestination.home:
+      case AppNavDestination.allWords:
+      case AppNavDestination.study:
+        return _buildScreen();
     }
   }
 
@@ -219,7 +244,7 @@ class _AdictyAppState extends State<AdictyApp> {
                   ),
                 );
               },
-              child: _buildScreen(),
+              child: _buildRootScreen(),
             ),
           ),
           Positioned(

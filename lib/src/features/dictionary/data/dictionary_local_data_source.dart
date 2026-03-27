@@ -9,7 +9,8 @@ class DictionaryLocalDataSource {
   Future<List<DictionaryEntry>> listEntries() async {
     final db = await _database.database;
     final rows = await db.query(
-      'dictionary_entries',
+      DictionaryDatabase.tableName,
+      where: 'deleted_at IS NULL',
       orderBy: 'updated_at DESC',
     );
 
@@ -19,9 +20,20 @@ class DictionaryLocalDataSource {
   Future<List<DictionaryEntry>> listStudyEntries({required int limit}) async {
     final db = await _database.database;
     final rows = await db.query(
-      'dictionary_entries',
+      DictionaryDatabase.tableName,
+      where: 'deleted_at IS NULL',
       orderBy: 'RANDOM()',
       limit: limit,
+    );
+
+    return rows.map(DictionaryEntry.fromMap).toList(growable: false);
+  }
+
+  Future<List<DictionaryEntry>> listEntriesForSync() async {
+    final db = await _database.database;
+    final rows = await db.query(
+      DictionaryDatabase.tableName,
+      orderBy: 'updated_at DESC',
     );
 
     return rows.map(DictionaryEntry.fromMap).toList(growable: false);
@@ -30,8 +42,8 @@ class DictionaryLocalDataSource {
   Future<DictionaryEntry?> getEntryById(int id) async {
     final db = await _database.database;
     final rows = await db.query(
-      'dictionary_entries',
-      where: 'id = ?',
+      DictionaryDatabase.tableName,
+      where: 'id = ? AND deleted_at IS NULL',
       whereArgs: [id],
       limit: 1,
     );
@@ -46,7 +58,7 @@ class DictionaryLocalDataSource {
   Future<DictionaryEntry?> findByNormalizedWord(String normalizedWord) async {
     final db = await _database.database;
     final rows = await db.query(
-      'dictionary_entries',
+      DictionaryDatabase.tableName,
       where: 'normalized_word = ?',
       whereArgs: [normalizedWord],
       limit: 1,
@@ -61,14 +73,14 @@ class DictionaryLocalDataSource {
 
   Future<DictionaryEntry> insertEntry(DictionaryEntry entry) async {
     final db = await _database.database;
-    final id = await db.insert('dictionary_entries', entry.toMap());
+    final id = await db.insert(DictionaryDatabase.tableName, entry.toMap());
     return entry.copyWith(id: id);
   }
 
   Future<DictionaryEntry> updateEntry(DictionaryEntry entry) async {
     final db = await _database.database;
     await db.update(
-      'dictionary_entries',
+      DictionaryDatabase.tableName,
       entry.toMap(),
       where: 'id = ?',
       whereArgs: [entry.id],
@@ -79,9 +91,13 @@ class DictionaryLocalDataSource {
   Future<DictionaryEntry> setFavorite(int id, bool isFavorite) async {
     final db = await _database.database;
     await db.update(
-      'dictionary_entries',
-      {'is_favorite': isFavorite ? 1 : 0},
-      where: 'id = ?',
+      DictionaryDatabase.tableName,
+      {
+        'is_favorite': isFavorite ? 1 : 0,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'synced_at': null,
+      },
+      where: 'id = ? AND deleted_at IS NULL',
       whereArgs: [id],
     );
 
@@ -95,6 +111,24 @@ class DictionaryLocalDataSource {
 
   Future<void> deleteEntry(int id) async {
     final db = await _database.database;
-    await db.delete('dictionary_entries', where: 'id = ?', whereArgs: [id]);
+    final now = DateTime.now().toUtc().toIso8601String();
+    await db.update(
+      DictionaryDatabase.tableName,
+      {'deleted_at': now, 'updated_at': now, 'synced_at': null},
+      where: 'id = ? AND deleted_at IS NULL',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> replaceAllEntries(List<DictionaryEntry> entries) async {
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      await txn.delete(DictionaryDatabase.tableName);
+      final batch = txn.batch();
+      for (final entry in entries) {
+        batch.insert(DictionaryDatabase.tableName, entry.toMap());
+      }
+      await batch.commit(noResult: true);
+    });
   }
 }

@@ -1,0 +1,12 @@
+pub mod api_docs;
+pub mod app_state;
+pub mod bootstrap;
+pub mod config;
+pub mod domain;
+pub mod error;
+pub mod http;
+pub mod repositories;
+pub mod router;
+pub mod services;
+pub mod storage;
+pub mod utils;
